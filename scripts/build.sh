@@ -78,7 +78,9 @@ cp -R "$ARCHIVE/Products/Applications/SstpClient.app" "$DIST_DIR/"
 APP="$DIST_DIR/SstpClient.app"
 SYS="$APP/Contents/Library/SystemExtensions/SstpTunnel.systemextension"
 
-entitlements() { # $1 = app-identifier
+entitlements() { # $1 = app-identifier, $2 = "install" to add system-extension.install (host app)
+  local install=""
+  [ "${2:-}" = "install" ] && install='<key>com.apple.developer.system-extension.install</key><true/>'
   cat <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -87,12 +89,13 @@ entitlements() { # $1 = app-identifier
   <key>com.apple.developer.team-identifier</key><string>${TEAM_ID}</string>
   <key>com.apple.developer.networking.networkextension</key>
   <array><string>packet-tunnel-provider-systemextension</string></array>
+  ${install}
   <key>keychain-access-groups</key><array><string>${KEYCHAIN_GROUP}</string></array>
 </dict></plist>
 P
 }
 entitlements "$TUN_ID" > "$BUILD_DIR/tun.entitlements"
-entitlements "$APP_ID" > "$BUILD_DIR/app.entitlements"
+entitlements "$APP_ID" install > "$BUILD_DIR/app.entitlements"
 
 cp "$TUNPROF" "$SYS/Contents/embedded.provisionprofile"
 cp "$APPPROF" "$APP/Contents/embedded.provisionprofile"
