@@ -55,21 +55,36 @@ open SstpClient.xcodeproj
 ## Установка из DMG (для пользователей)
 
 1. Скачайте `SstpClient.dmg` из [Releases](../../releases).
-2. Откройте DMG, перетащите **SSTP VPN** в `Applications`.
+2. Откройте DMG, перетащите **SSTP VPN** в `Applications` (важно: запускать из `/Applications`).
 3. Первый запуск: приложение появится в строке меню (иконка-щит).
-4. При первом подключении macOS попросит разрешить добавление конфигурации VPN — подтвердите.
+4. Нажмите **«Установить расширение»** — macOS попросит разрешить **системное расширение**
+   в *Системные настройки → Основные → Элементы входа и расширения* (или *Конфиденциальность*).
+5. При первом подключении macOS попросит разрешить добавление конфигурации VPN — подтвердите.
 
 > DMG подписан Developer ID и нотаризован Apple, поэтому Gatekeeper не блокирует запуск.
 
 ## Сборка релиза (DMG + нотаризация)
 
-Удобные цели в `Makefile` (требуется **платный** Apple Developer + Developer ID Application
-сертификат + включённая capability *Network Extensions* на App ID):
+Расширение поставляется как **System Extension** (обязательно для распространения вне App Store).
+Из-за ограничения тулинга Apple **первую** сборку Developer ID нужно сделать через **Xcode GUI** —
+именно она создаёт нужный provisioning-профиль (`packet-tunnel-provider-systemextension`):
+
+1. `make open` → выбрать схему **SstpClient** → **Product ▸ Archive**.
+2. В Organizer: **Distribute App ▸ Direct Distribution (Developer ID)** — Xcode подпишет,
+   создаст профиль и **нотаризует** (в новых версиях автоматически).
+3. **Export** готовый `.app` в `./dist/SstpClient.app`.
+4. Упаковать в DMG:
+   ```bash
+   ./scripts/make-dmg.sh                       # → dist/SstpClient.dmg (подписан)
+   ./scripts/notarize.sh dist/SstpClient.dmg   # нотаризация DMG + staple
+   ```
+
+После такого разового bootstrap профили закешированы, и CLI-цели тоже начинают работать:
 
 ```bash
 make test      # тесты ядра (без подписи)
 make open      # сгенерировать и открыть проект в Xcode
-make build     # Developer ID-подписанный .app → dist/
+make build     # Developer ID .app → dist/ (нужны созданные выше профили)
 make dmg       # упаковать dist/SstpClient.app → dist/SstpClient.dmg (подписан)
 make release   # полный цикл: build → нотаризация → DMG → нотаризация
 ```

@@ -47,7 +47,7 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
 
   SstpTunnel:
-    type: app-extension
+    type: system-extension
     platform: macOS
     sources:
       - path: Tunnel
