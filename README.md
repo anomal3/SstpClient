@@ -1,5 +1,7 @@
 # SstpClient — нативный SSTP VPN‑клиент для macOS
 
+<p align="center"><img src="docs/screenshot.png" width="320" alt="SSTP VPN в строке меню"></p>
+
 Удобный клиент SSTP («как в Windows»): иконка в меню‑баре для вкл/выкл, профиль
 виден в **System Settings → VPN**, корректное управление маршрутами и DNS.
 Реализован на **Swift** поверх `NetworkExtension` (`NEPacketTunnelProvider`).
