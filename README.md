@@ -66,28 +66,24 @@ open SstpClient.xcodeproj
 ## Сборка релиза (DMG + нотаризация)
 
 Расширение поставляется как **System Extension** (обязательно для распространения вне App Store).
-Из-за ограничения тулинга Apple **первую** сборку Developer ID нужно сделать через **Xcode GUI** —
-именно она создаёт нужный provisioning-профиль (`packet-tunnel-provider-systemextension`):
-
-1. `make open` → выбрать схему **SstpClient** → **Product ▸ Archive**.
-2. В Organizer: **Distribute App ▸ Direct Distribution (Developer ID)** — Xcode подпишет,
-   создаст профиль и **нотаризует** (в новых версиях автоматически).
-3. **Export** готовый `.app` в `./dist/SstpClient.app`.
-4. Упаковать в DMG:
-   ```bash
-   ./scripts/make-dmg.sh                       # → dist/SstpClient.dmg (подписан)
-   ./scripts/notarize.sh dist/SstpClient.dmg   # нотаризация DMG + staple
-   ```
-
-После такого разового bootstrap профили закешированы, и CLI-цели тоже начинают работать:
+Сборка полностью автоматизирована — `make release` собирает нотаризованный DMG одной командой:
 
 ```bash
 make test      # тесты ядра (без подписи)
-make open      # сгенерировать и открыть проект в Xcode
-make build     # Developer ID .app → dist/ (нужны созданные выше профили)
-make dmg       # упаковать dist/SstpClient.app → dist/SstpClient.dmg (подписан)
-make release   # полный цикл: build → нотаризация → DMG → нотаризация
+make build     # Developer ID .app → dist/SstpClient.app
+make dmg       # упаковать → dist/SstpClient.dmg (подписан)
+make release   # полный цикл: build → нотаризация app → DMG → нотаризация DMG
 ```
+
+Как это работает (важная деталь для System Extension): Apple CLI не умеет подставлять суффикс
+`-systemextension` при экспорте, поэтому `build.sh` архивирует с обычным `packet-tunnel-provider`
+(совпадает с dev-профилем), затем **вручную пере-подписывает** app и расширение сертификатом
+Developer ID с entitlement `packet-tunnel-provider-systemextension` и встроенным Developer ID-профилем
+(подход из Apple TN3134). Developer ID-профили создаются автоматически через аккаунт, залогиненный в
+Xcode (`-allowProvisioningUpdates`).
+
+Требуется один раз настроить профиль нотаризации (см. ниже). Для headless-сборки на чистой машине
+без Xcode-аккаунта понадобится App Store Connect API key.
 
 Разовая настройка нотаризации (создаёт keychain-профиль `SSTP_NOTARY`):
 
